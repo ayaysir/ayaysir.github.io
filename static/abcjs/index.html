@@ -142,7 +142,10 @@ EBBA B2 EB|B2 AB defg|afe^c dBAF|DEFD E2:|
 eB B2 eBgB|eB B2 defg|afe^c dBAF|DEFD E2:|
 `;
     const STORAGE_KEY = 'abcjs-editor-content';
-    const SYMBOLS = ['🡇', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'ⅰ', 'ⅱ', 'ⅲ', 'ⅳ', 'ⅴ', 'ⅵ', 'ⅶ', 'Ⓣ', 'Ⓢ', 'Ⓓ', '°', '⁺', '⁷', '⁶', '⁶₄', '⁴₃', '⁶₅'];
+    const SYMBOLS = [
+      '🡇', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'ⅰ', 'ⅱ', 'ⅲ', 'ⅳ', 'ⅴ', 'ⅵ', 'ⅶ', 
+      'Ⓣ', 'Ⓢ', 'Ⓓ', '°', '⁺', '⁷', '⁶', '⁶₄', '⁴₃', '⁶₅', '₇', '₆'
+    ];
 
     function insertAtCursor(textarea, text) {
       textarea.focus();
@@ -373,6 +376,42 @@ eB B2 eBgB|eB B2 defg|afe^c dBAF|DEFD E2:|
       });
 
       textarea.addEventListener('keydown', (e) => {
+        // 단축키: Cmd + / (macOS), Ctrl + / (Windows/Linux)
+        const isMac = navigator.platform.toUpperCase().includes('MAC');
+        const modKey = isMac ? e.metaKey : e.ctrlKey;
+
+        if (modKey && e.key === '/') {
+          e.preventDefault();
+
+          const cursor = textarea.selectionStart;
+          const text = textarea.value;
+
+          // 현재 커서가 위치한 줄의 시작과 끝 찾기
+          const lineStart = text.lastIndexOf('\n', cursor - 1) + 1;
+          const nextNewline = text.indexOf('\n', cursor);
+          const lineEnd = nextNewline === -1 ? text.length : nextNewline;
+
+          const currentLine = text.slice(lineStart, lineEnd);
+          const prefix = '%% ';
+
+          // 이미 %% 로 시작하면 제거, 아니면 삽입
+          const updatedLine = currentLine.startsWith(prefix)
+            ? currentLine.slice(prefix.length)
+            : prefix + currentLine;
+
+          const updatedText =
+            text.slice(0, lineStart) +
+            updatedLine +
+            text.slice(lineEnd);
+
+          // Undo/Redo 스택 유지
+          textarea.focus();
+          textarea.setSelectionRange(lineStart, lineEnd);
+          document.execCommand('insertText', false, updatedLine);
+
+          return;
+        }
+
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
 
