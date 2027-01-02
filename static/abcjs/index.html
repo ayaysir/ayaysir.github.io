@@ -167,7 +167,21 @@ eB B2 eBgB|eB B2 defg|afe^c dBAF|DEFD E2:|
     }
 
     function sanitizeAbcForRender(text) {
+      // 한글 '크' 가 있으면 !crescendo(! , !crescendo)! 가 되게 함
+      // 한글 '디' 가 있으면 !diminueno(!, !diminuendo)! 가 되게 함
+      // 예) 크abcde크 fgji 디vbcde디 => !crescendo(!abcde fgji !diminueno(!vbcde!diminuendo)!
+      let crescCount = 0
+      let dimCount = 0
+
       return text
+        .replace(/크/g, () => {
+          crescCount++
+          return crescCount % 2 === 1 ? '!crescendo(!' : '!crescendo)!';
+        })
+        .replace(/디/g, () => {
+          dimCount++
+          return dimCount % 2 === 1 ? '!diminuendo(!' : '!diminuendo)!';
+        })
         // 중간의 빈 줄(공백만 있는 줄 포함)을 하나의 줄바꿈으로 축소
         .replace(/\n\s*\n+/g, '\n')
         // 끝에 있는 공백 줄(한 줄이든 여러 줄이든) 제거
